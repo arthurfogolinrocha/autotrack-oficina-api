@@ -3,6 +3,12 @@ services:
     image: mysql:8.0
     container_name: autotrack_mysql
     restart: unless-stopped
+    command:
+      - --max-connections=500
+      - --innodb-lock-wait-timeout=30
+      - --innodb-buffer-pool-size=256M
+      - --thread-cache-size=64
+      - --max-allowed-packet=64M
     environment:
       MYSQL_ROOT_PASSWORD: root_autotrack_pass
       MYSQL_DATABASE: autotrack
@@ -34,6 +40,9 @@ services:
       DB_USER: autotrack_user
       DB_PASSWORD: autotrack_pass
       DB_NAME: autotrack
+      DB_POOL_MIN: "8"
+      DB_POOL_MAX_CACHED: "30"
+      DB_POOL_MAX_CONNECTIONS: "80"
     ports:
       - "8000:8000"
 

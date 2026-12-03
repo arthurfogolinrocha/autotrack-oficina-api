@@ -109,3 +109,4 @@ class OrdemPecaAdd(BaseModel):
 class OrdemPecaUpdate(BaseModel):
     quantidade: Optional[int] = Field(None, gt=0)
     valor_unitario: Optional[Decimal] = Field(None, ge=0)
+

@@ -6,7 +6,7 @@ from typing import Optional
 import pymysql
 from fastapi import FastAPI, HTTPException, Query, status
 
-from app.database import get_db, wait_for_db
+from app.database import execute_with_retry, get_db, wait_for_db
 from app.schemas import (
     ClienteCreate,
     ClienteUpdate,
@@ -179,7 +179,8 @@ def _fetch_ordem_completa(cur, ordem_id: int) -> dict:
 
 
 def _assert_ordem_editavel(cur, ordem_id: int) -> dict:
-    cur.execute("SELECT id, status FROM ordens_servico WHERE id = %s", (ordem_id,))
+    # FOR UPDATE evita race condition entre adicionar/remover itens e finalizar/cancelar simultaneamente
+    cur.execute("SELECT id, status FROM ordens_servico WHERE id = %s FOR UPDATE", (ordem_id,))
     ordem = cur.fetchone()
     if not ordem:
         raise HTTPException(status_code=404, detail=f"Ordem de serviço {ordem_id} não encontrada.")
@@ -834,127 +835,145 @@ def remover_peca_ordem(ordem_id: int, peca_id: int):
 @app.post("/ordens/{ordem_id}/finalizar", tags=["Ordens de Serviço"])
 def finalizar_ordem(ordem_id: int):
     """
-    Finaliza a ordem de serviço em uma ÚNICA transação ACID com bloqueio pessimista (FOR UPDATE):
+    Finaliza a ordem de serviço em uma ÚNICA transação ACID com bloqueio pessimista (FOR UPDATE)
+    e retry automático em caso de deadlock (1213) ou lock wait timeout (1205) sob carga extrema:
     1. Bloqueia a linha da ordem (evita dupla finalização concorrente).
     2. Ordena as peças por peca_id ASC e bloqueia as linhas na tabela pecas com FOR UPDATE (evita deadlock).
     3. Verifica se TODAS as peças possuem estoque suficiente.
     4. Se qualquer peça não tiver estoque, aborta com 409 e faz ROLLBACK (nenhuma baixa é persistida).
-    5. Se todas tiverem estoque, desconta todas as peças e marca a ordem como FINALIZADA em um único COMMIT.
+    5. Desconta todas as peças com guarda extra `quantidade_estoque >= %s` e marca FINALIZADA em 1 COMMIT.
     """
-    with get_db() as conn:
-        with conn.cursor() as cur:
-            # 1. Lock pessimista na ordem
-            cur.execute(
-                "SELECT id, status FROM ordens_servico WHERE id = %s FOR UPDATE",
-                (ordem_id,),
-            )
-            ordem = cur.fetchone()
-            if not ordem:
-                raise HTTPException(status_code=404, detail=f"Ordem de serviço {ordem_id} não encontrada.")
-            if ordem["status"] == StatusOrdem.FINALIZADA.value:
-                raise HTTPException(status_code=409, detail=f"A ordem {ordem_id} já está FINALIZADA.")
-            if ordem["status"] == StatusOrdem.CANCELADA.value:
-                raise HTTPException(status_code=409, detail=f"A ordem {ordem_id} está CANCELADA e não pode ser finalizada.")
-
-            # 2. Lista peças ordenadas por peca_id ASC (prevenção de deadlock em concorrência)
-            cur.execute(
-                """
-                SELECT peca_id, quantidade
-                FROM ordem_pecas
-                WHERE ordem_id = %s
-                ORDER BY peca_id ASC
-                """,
-                (ordem_id,),
-            )
-            itens_peca = cur.fetchall()
-
-            if itens_peca:
-                peca_ids = [item["peca_id"] for item in itens_peca]
-                placeholders = ", ".join(["%s"] * len(peca_ids))
-
-                # 3. Lock pessimista nas peças envolvidas (ORDER BY id ASC)
+    def _tx():
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                # 1. Lock pessimista na ordem
                 cur.execute(
-                    f"""
-                    SELECT id, nome, quantidade_estoque
-                    FROM pecas
-                    WHERE id IN ({placeholders})
-                    ORDER BY id ASC
-                    FOR UPDATE
-                    """,
-                    tuple(peca_ids),
+                    "SELECT id, status FROM ordens_servico WHERE id = %s FOR UPDATE",
+                    (ordem_id,),
                 )
-                estoque_map = {row["id"]: row for row in cur.fetchall()}
+                ordem = cur.fetchone()
+                if not ordem:
+                    raise HTTPException(status_code=404, detail=f"Ordem de serviço {ordem_id} não encontrada.")
+                if ordem["status"] == StatusOrdem.FINALIZADA.value:
+                    raise HTTPException(status_code=409, detail=f"A ordem {ordem_id} já está FINALIZADA.")
+                if ordem["status"] == StatusOrdem.CANCELADA.value:
+                    raise HTTPException(status_code=409, detail=f"A ordem {ordem_id} está CANCELADA e não pode ser finalizada.")
 
-                # 4. Validação atômica de TODOS os itens antes de qualquer UPDATE
-                faltantes = []
-                for item in itens_peca:
-                    peca_db = estoque_map.get(item["peca_id"])
-                    disponivel = peca_db["quantidade_estoque"] if peca_db else 0
-                    if disponivel < item["quantidade"]:
-                        faltantes.append(
-                            {
-                                "peca_id": item["peca_id"],
-                                "nome": peca_db["nome"] if peca_db else "Desconhecida",
-                                "solicitado": item["quantidade"],
-                                "disponivel": disponivel,
-                            }
+                # 2. Lista peças ordenadas por peca_id ASC (prevenção de deadlock em concorrência)
+                cur.execute(
+                    """
+                    SELECT peca_id, quantidade
+                    FROM ordem_pecas
+                    WHERE ordem_id = %s
+                    ORDER BY peca_id ASC
+                    """,
+                    (ordem_id,),
+                )
+                itens_peca = cur.fetchall()
+
+                if itens_peca:
+                    peca_ids = [item["peca_id"] for item in itens_peca]
+                    placeholders = ", ".join(["%s"] * len(peca_ids))
+
+                    # 3. Lock pessimista nas peças envolvidas (ORDER BY id ASC)
+                    cur.execute(
+                        f"""
+                        SELECT id, nome, quantidade_estoque
+                        FROM pecas
+                        WHERE id IN ({placeholders})
+                        ORDER BY id ASC
+                        FOR UPDATE
+                        """,
+                        tuple(peca_ids),
+                    )
+                    estoque_map = {row["id"]: row for row in cur.fetchall()}
+
+                    # 4. Validação atômica de TODOS os itens antes de qualquer UPDATE
+                    faltantes = []
+                    for item in itens_peca:
+                        peca_db = estoque_map.get(item["peca_id"])
+                        disponivel = peca_db["quantidade_estoque"] if peca_db else 0
+                        if disponivel < item["quantidade"]:
+                            faltantes.append(
+                                {
+                                    "peca_id": item["peca_id"],
+                                    "nome": peca_db["nome"] if peca_db else "Desconhecida",
+                                    "solicitado": item["quantidade"],
+                                    "disponivel": disponivel,
+                                }
+                            )
+
+                    if faltantes:
+                        # Context manager executará ROLLBACK automaticamente ao levantar HTTPException
+                        raise HTTPException(
+                            status_code=status.HTTP_409_CONFLICT,
+                            detail={
+                                "mensagem": "Estoque insuficiente para finalizar a ordem. Nenhuma baixa foi realizada.",
+                                "itens_sem_estoque": faltantes,
+                            },
                         )
 
-                if faltantes:
-                    # Context manager executará ROLLBACK automaticamente ao levantar HTTPException
-                    raise HTTPException(
-                        status_code=status.HTTP_409_CONFLICT,
-                        detail={
-                            "mensagem": "Estoque insuficiente para finalizar a ordem. Nenhuma baixa foi realizada.",
-                            "itens_sem_estoque": faltantes,
-                        },
-                    )
+                    # 5. Baixa atômica de estoque com dupla proteção (WHERE quantidade_estoque >= %s)
+                    for item in itens_peca:
+                        cur.execute(
+                            """
+                            UPDATE pecas
+                            SET quantidade_estoque = quantidade_estoque - %s
+                            WHERE id = %s AND quantidade_estoque >= %s
+                            """,
+                            (item["quantidade"], item["peca_id"], item["quantidade"]),
+                        )
+                        if cur.rowcount == 0:
+                            raise HTTPException(
+                                status_code=status.HTTP_409_CONFLICT,
+                                detail="Estoque insuficiente detectado durante a baixa atômica. Transação revertida.",
+                            )
 
-                # 5. Baixa atômica de estoque
-                for item in itens_peca:
-                    cur.execute(
-                        """
-                        UPDATE pecas
-                        SET quantidade_estoque = quantidade_estoque - %s
-                        WHERE id = %s
-                        """,
-                        (item["quantidade"], item["peca_id"]),
-                    )
+                cur.execute(
+                    """
+                    UPDATE ordens_servico
+                    SET status = 'FINALIZADA', finalizada_em = CURRENT_TIMESTAMP
+                    WHERE id = %s
+                    """,
+                    (ordem_id,),
+                )
+                return _fetch_ordem_completa(cur, ordem_id)
 
-            cur.execute(
-                """
-                UPDATE ordens_servico
-                SET status = 'FINALIZADA', finalizada_em = CURRENT_TIMESTAMP
-                WHERE id = %s
-                """,
-                (ordem_id,),
-            )
-            return _fetch_ordem_completa(cur, ordem_id)
+    try:
+        return execute_with_retry(_tx)
+    except pymysql.MySQLError as exc:
+        handle_mysql_error(exc, "Finalizar ordem de serviço")
 
 
 @app.post("/ordens/{ordem_id}/cancelar", tags=["Ordens de Serviço"])
 def cancelar_ordem(ordem_id: int):
     """Cancela uma ordem ABERTA ou EM_EXECUCAO (sem alterar estoque)."""
-    with get_db() as conn:
-        with conn.cursor() as cur:
-            cur.execute("SELECT id, status FROM ordens_servico WHERE id = %s FOR UPDATE", (ordem_id,))
-            ordem = cur.fetchone()
-            if not ordem:
-                raise HTTPException(status_code=404, detail=f"Ordem de serviço {ordem_id} não encontrada.")
-            if ordem["status"] == StatusOrdem.FINALIZADA.value:
-                raise HTTPException(status_code=409, detail="Não é possível cancelar uma ordem já FINALIZADA.")
-            if ordem["status"] == StatusOrdem.CANCELADA.value:
-                raise HTTPException(status_code=409, detail="Esta ordem já está CANCELADA.")
+    def _tx():
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT id, status FROM ordens_servico WHERE id = %s FOR UPDATE", (ordem_id,))
+                ordem = cur.fetchone()
+                if not ordem:
+                    raise HTTPException(status_code=404, detail=f"Ordem de serviço {ordem_id} não encontrada.")
+                if ordem["status"] == StatusOrdem.FINALIZADA.value:
+                    raise HTTPException(status_code=409, detail="Não é possível cancelar uma ordem já FINALIZADA.")
+                if ordem["status"] == StatusOrdem.CANCELADA.value:
+                    raise HTTPException(status_code=409, detail="Esta ordem já está CANCELADA.")
 
-            cur.execute(
-                """
-                UPDATE ordens_servico
-                SET status = 'CANCELADA', cancelada_em = CURRENT_TIMESTAMP
-                WHERE id = %s
-                """,
-                (ordem_id,),
-            )
-            return _fetch_ordem_completa(cur, ordem_id)
+                cur.execute(
+                    """
+                    UPDATE ordens_servico
+                    SET status = 'CANCELADA', cancelada_em = CURRENT_TIMESTAMP
+                    WHERE id = %s
+                    """,
+                    (ordem_id,),
+                )
+                return _fetch_ordem_completa(cur, ordem_id)
+
+    try:
+        return execute_with_retry(_tx)
+    except pymysql.MySQLError as exc:
+        handle_mysql_error(exc, "Cancelar ordem de serviço")
 
 
 # ==============================================================================
@@ -1094,3 +1113,4 @@ def relatorio_estoque_pecas():
             for r in rows:
                 r["valor_unitario_padrao"] = float(r["valor_unitario_padrao"])
             return rows
+

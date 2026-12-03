@@ -115,3 +115,4 @@ CREATE TABLE IF NOT EXISTS ordem_pecas (
     INDEX idx_ordem_pecas_ordem (ordem_id),
     INDEX idx_ordem_pecas_peca (peca_id)
 ) ENGINE=InnoDB;
+

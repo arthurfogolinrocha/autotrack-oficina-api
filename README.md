@@ -125,3 +125,4 @@ erDiagram
 | **Peças** | `POST /pecas`, `GET /pecas`, `GET /pecas/{id}`, `PUT /pecas/{id}`, `DELETE /pecas/{id}` |
 | **Ordens de Serviço** | `POST /ordens`, `GET /ordens`, `GET /ordens/{id}`, `GET /ordens/{id}/total`, `PATCH /ordens/{id}/status`, `POST /ordens/{id}/servicos`, `DELETE /ordens/{id}/servicos/{item_id}`, `POST /ordens/{id}/pecas`, `PATCH /ordens/{id}/pecas/{peca_id}`, `DELETE /ordens/{id}/pecas/{peca_id}`, `POST /ordens/{id}/finalizar`, `POST /ordens/{id}/cancelar` |
 | **Relatórios** | `GET /ordens/{id}/total`, `GET /relatorios/ordens-por-veiculo`, `GET /relatorios/pecas-mais-utilizadas`, `GET /relatorios/servicos-mais-realizados`, `GET /relatorios/veiculos-sem-ordens`, `GET /relatorios/estoque-pecas` |
+

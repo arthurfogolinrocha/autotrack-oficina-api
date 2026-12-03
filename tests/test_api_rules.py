@@ -137,3 +137,20 @@ def test_ordem_finalizada_bloqueia_novos_itens():
 
     assert r_srv.status_code == 409
     assert r_pec.status_code == 409
+
+
+
+def test_execute_with_retry_recupera_de_deadlock_1213():
+    import pymysql
+    from app.database import execute_with_retry
+
+    attempts = {"count": 0}
+
+    def flaky_tx():
+        attempts["count"] += 1
+        if attempts["count"] < 3:
+            raise pymysql.OperationalError(1213, "Deadlock found when trying to get lock; try restarting transaction")
+        return {"ok": True, "attempts": attempts["count"]}
+
+    result = execute_with_retry(flaky_tx, max_attempts=5)
+    assert result == {"ok": True, "attempts": 3}
