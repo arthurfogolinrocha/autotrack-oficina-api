@@ -1,0 +1,724 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-12-03T16:00:00.000Z",
+  "__export_source": "insomnia.desktop.app:v9.3.3",
+  "resources": [
+    {
+      "_id": "wrk_autotrack",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "AutoTrack - Oficina e Manutenção de Veículos (Case 05)",
+      "description": "Collection completa de todas as rotas da API FastAPI + MySQL (CRUD, Transação ACID e Relatórios).",
+      "scope": "collection",
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "env_autotrack_base",
+      "_type": "environment",
+      "parentId": "wrk_autotrack",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:8000"
+      },
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "fld_01_sys",
+      "_type": "request_group",
+      "parentId": "wrk_autotrack",
+      "name": "01 - Sistema",
+      "metaSortKey": 100,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "fld_02_cli",
+      "_type": "request_group",
+      "parentId": "wrk_autotrack",
+      "name": "02 - Clientes",
+      "metaSortKey": 200,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "fld_03_vei",
+      "_type": "request_group",
+      "parentId": "wrk_autotrack",
+      "name": "03 - Veículos",
+      "metaSortKey": 300,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "fld_04_srv",
+      "_type": "request_group",
+      "parentId": "wrk_autotrack",
+      "name": "04 - Serviços",
+      "metaSortKey": 400,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "fld_05_pec",
+      "_type": "request_group",
+      "parentId": "wrk_autotrack",
+      "name": "05 - Peças",
+      "metaSortKey": 500,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "fld_06_os",
+      "_type": "request_group",
+      "parentId": "wrk_autotrack",
+      "name": "06 - Ordens de Serviço",
+      "metaSortKey": 600,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "fld_07_rel",
+      "_type": "request_group",
+      "parentId": "wrk_autotrack",
+      "name": "07 - Relatórios Gerenciais",
+      "metaSortKey": 700,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_health",
+      "_type": "request",
+      "parentId": "fld_01_sys",
+      "name": "Health Check (API + MySQL)",
+      "method": "GET",
+      "url": "{{ _.base_url }}/health",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 1,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_cli_create",
+      "_type": "request",
+      "parentId": "fld_02_cli",
+      "name": "Cadastrar Cliente",
+      "method": "POST",
+      "url": "{{ _.base_url }}/clientes",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"nome\": \"Carlos Eduardo Silva\",\n  \"telefone\": \"(63) 99988-7766\",\n  \"email\": \"carlos.silva@email.com\",\n  \"cpf_cnpj\": \"123.456.789-00\"\n}"
+      },
+      "metaSortKey": 1,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_cli_list",
+      "_type": "request",
+      "parentId": "fld_02_cli",
+      "name": "Listar Clientes",
+      "method": "GET",
+      "url": "{{ _.base_url }}/clientes",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 2,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_cli_get",
+      "_type": "request",
+      "parentId": "fld_02_cli",
+      "name": "Consultar Cliente por ID",
+      "method": "GET",
+      "url": "{{ _.base_url }}/clientes/1",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 3,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_cli_upd",
+      "_type": "request",
+      "parentId": "fld_02_cli",
+      "name": "Atualizar Cliente",
+      "method": "PUT",
+      "url": "{{ _.base_url }}/clientes/1",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"telefone\": \"(63) 99111-2233\"\n}"
+      },
+      "metaSortKey": 4,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_cli_del",
+      "_type": "request",
+      "parentId": "fld_02_cli",
+      "name": "Excluir Cliente",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/clientes/1",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 5,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_vei_create1",
+      "_type": "request",
+      "parentId": "fld_03_vei",
+      "name": "Cadastrar Veículo 1",
+      "method": "POST",
+      "url": "{{ _.base_url }}/veiculos",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"cliente_id\": 1,\n  \"placa\": \"ABC1D23\",\n  \"marca\": \"Toyota\",\n  \"modelo\": \"Corolla XEi\",\n  \"ano\": 2022,\n  \"cor\": \"Prata\"\n}"
+      },
+      "metaSortKey": 1,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_vei_create2",
+      "_type": "request",
+      "parentId": "fld_03_vei",
+      "name": "Cadastrar Veículo 2 (Sem OS para Relatório)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/veiculos",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"cliente_id\": 1,\n  \"placa\": \"XYZ9K88\",\n  \"marca\": \"Honda\",\n  \"modelo\": \"Civic Touring\",\n  \"ano\": 2023,\n  \"cor\": \"Preto\"\n}"
+      },
+      "metaSortKey": 2,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_vei_list",
+      "_type": "request",
+      "parentId": "fld_03_vei",
+      "name": "Listar Veículos",
+      "method": "GET",
+      "url": "{{ _.base_url }}/veiculos",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 3,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_vei_get",
+      "_type": "request",
+      "parentId": "fld_03_vei",
+      "name": "Consultar Veículo por ID",
+      "method": "GET",
+      "url": "{{ _.base_url }}/veiculos/1",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 4,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_vei_upd",
+      "_type": "request",
+      "parentId": "fld_03_vei",
+      "name": "Atualizar Veículo",
+      "method": "PUT",
+      "url": "{{ _.base_url }}/veiculos/1",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"cor\": \"Cinza Metálico\"\n}"
+      },
+      "metaSortKey": 5,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_vei_hist",
+      "_type": "request",
+      "parentId": "fld_03_vei",
+      "name": "Consultar Histórico de OS do Veículo",
+      "method": "GET",
+      "url": "{{ _.base_url }}/veiculos/1/historico",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 6,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_vei_del",
+      "_type": "request",
+      "parentId": "fld_03_vei",
+      "name": "Excluir Veículo",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/veiculos/2",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 7,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_srv_create",
+      "_type": "request",
+      "parentId": "fld_04_srv",
+      "name": "Cadastrar Serviço",
+      "method": "POST",
+      "url": "{{ _.base_url }}/servicos",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"nome\": \"Troca de óleo e filtro\",\n  \"descricao\": \"Substituição de óleo sintético 5W30 e inspeção de filtros\",\n  \"valor_padrao\": 180.0\n}"
+      },
+      "metaSortKey": 1,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_srv_list",
+      "_type": "request",
+      "parentId": "fld_04_srv",
+      "name": "Listar Serviços",
+      "method": "GET",
+      "url": "{{ _.base_url }}/servicos",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 2,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_srv_get",
+      "_type": "request",
+      "parentId": "fld_04_srv",
+      "name": "Consultar Serviço por ID",
+      "method": "GET",
+      "url": "{{ _.base_url }}/servicos/1",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 3,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_srv_upd",
+      "_type": "request",
+      "parentId": "fld_04_srv",
+      "name": "Atualizar Serviço (Testar Snapshot de Preço)",
+      "method": "PUT",
+      "url": "{{ _.base_url }}/servicos/1",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"valor_padrao\": 250.0\n}"
+      },
+      "metaSortKey": 4,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_srv_del",
+      "_type": "request",
+      "parentId": "fld_04_srv",
+      "name": "Excluir Serviço",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/servicos/1",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 5,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_pec_create",
+      "_type": "request",
+      "parentId": "fld_05_pec",
+      "name": "Cadastrar Peça",
+      "method": "POST",
+      "url": "{{ _.base_url }}/pecas",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"nome\": \"Filtro de óleo sintético\",\n  \"codigo\": \"FLT-001\",\n  \"valor_unitario_padrao\": 65.5,\n  \"quantidade_estoque\": 5\n}"
+      },
+      "metaSortKey": 1,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_pec_list",
+      "_type": "request",
+      "parentId": "fld_05_pec",
+      "name": "Listar Peças",
+      "method": "GET",
+      "url": "{{ _.base_url }}/pecas",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 2,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_pec_get",
+      "_type": "request",
+      "parentId": "fld_05_pec",
+      "name": "Consultar Peça por ID",
+      "method": "GET",
+      "url": "{{ _.base_url }}/pecas/1",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 3,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_pec_upd",
+      "_type": "request",
+      "parentId": "fld_05_pec",
+      "name": "Atualizar Peça (Preço/Estoque)",
+      "method": "PUT",
+      "url": "{{ _.base_url }}/pecas/1",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"valor_unitario_padrao\": 80.0,\n  \"quantidade_estoque\": 10\n}"
+      },
+      "metaSortKey": 4,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_pec_del",
+      "_type": "request",
+      "parentId": "fld_05_pec",
+      "name": "Excluir Peça",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/pecas/1",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 5,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_os_open",
+      "_type": "request",
+      "parentId": "fld_06_os",
+      "name": "Abrir Ordem de Serviço",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ordens",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"veiculo_id\": 1,\n  \"descricao_problema\": \"Revisão periódica de 40.000 km e ruído no freio dianteiro\"\n}"
+      },
+      "metaSortKey": 1,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_os_list",
+      "_type": "request",
+      "parentId": "fld_06_os",
+      "name": "Listar Ordens de Serviço",
+      "method": "GET",
+      "url": "{{ _.base_url }}/ordens",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 2,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_os_get",
+      "_type": "request",
+      "parentId": "fld_06_os",
+      "name": "Consultar Ordem Completa",
+      "method": "GET",
+      "url": "{{ _.base_url }}/ordens/1",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 3,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_os_status",
+      "_type": "request",
+      "parentId": "fld_06_os",
+      "name": "Alterar Situação para EM_EXECUCAO",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/ordens/1/status",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"status\": \"EM_EXECUCAO\"\n}"
+      },
+      "metaSortKey": 4,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_os_add_srv",
+      "_type": "request",
+      "parentId": "fld_06_os",
+      "name": "Adicionar Serviço à Ordem",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ordens/1/servicos",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"servico_id\": 1,\n  \"valor_cobrado\": 180.0,\n  \"observacao\": \"Óleo 5W30 incluso\"\n}"
+      },
+      "metaSortKey": 5,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_os_del_srv",
+      "_type": "request",
+      "parentId": "fld_06_os",
+      "name": "Remover Serviço da Ordem",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/ordens/1/servicos/1",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 6,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_os_add_pec",
+      "_type": "request",
+      "parentId": "fld_06_os",
+      "name": "Adicionar Peça à Ordem",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ordens/1/pecas",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"peca_id\": 1,\n  \"quantidade\": 2,\n  \"valor_unitario\": 65.5\n}"
+      },
+      "metaSortKey": 7,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_os_upd_pec",
+      "_type": "request",
+      "parentId": "fld_06_os",
+      "name": "Atualizar Quantidade/Valor da Peça na Ordem",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/ordens/1/pecas/1",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"quantidade\": 3\n}"
+      },
+      "metaSortKey": 8,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_os_del_pec",
+      "_type": "request",
+      "parentId": "fld_06_os",
+      "name": "Remover Peça da Ordem",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/ordens/1/pecas/1",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 9,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_os_finish",
+      "_type": "request",
+      "parentId": "fld_06_os",
+      "name": "Finalizar Ordem (Baixa Atômica de Estoque)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ordens/1/finalizar",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 10,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_os_cancel",
+      "_type": "request",
+      "parentId": "fld_06_os",
+      "name": "Cancelar Ordem",
+      "method": "POST",
+      "url": "{{ _.base_url }}/ordens/1/cancelar",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 11,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_rel_total",
+      "_type": "request",
+      "parentId": "fld_07_rel",
+      "name": "1. Valor Total de uma Ordem (Snapshot)",
+      "method": "GET",
+      "url": "{{ _.base_url }}/ordens/1/total",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 1,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_rel_os_vei",
+      "_type": "request",
+      "parentId": "fld_07_rel",
+      "name": "2. Quantidade de Ordens por Veículo",
+      "method": "GET",
+      "url": "{{ _.base_url }}/relatorios/ordens-por-veiculo",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 2,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_rel_pecas",
+      "_type": "request",
+      "parentId": "fld_07_rel",
+      "name": "3. Peças Mais Utilizadas",
+      "method": "GET",
+      "url": "{{ _.base_url }}/relatorios/pecas-mais-utilizadas",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 3,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_rel_srvs",
+      "_type": "request",
+      "parentId": "fld_07_rel",
+      "name": "4. Serviços Mais Realizados",
+      "method": "GET",
+      "url": "{{ _.base_url }}/relatorios/servicos-mais-realizados",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 4,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_rel_sem_os",
+      "_type": "request",
+      "parentId": "fld_07_rel",
+      "name": "5. Veículos que Nunca Tiveram OS",
+      "method": "GET",
+      "url": "{{ _.base_url }}/relatorios/veiculos-sem-ordens",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 5,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    },
+    {
+      "_id": "req_rel_estoque",
+      "_type": "request",
+      "parentId": "fld_07_rel",
+      "name": "6. Quantidade Disponível de Cada Peça",
+      "method": "GET",
+      "url": "{{ _.base_url }}/relatorios/estoque-pecas",
+      "headers": [],
+      "body": {},
+      "metaSortKey": 6,
+      "created": 1796313920717,
+      "modified": 1796313920717
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: autotrack_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_autotrack_pass
+      MYSQL_DATABASE: autotrack
+      MYSQL_USER: autotrack_user
+      MYSQL_PASSWORD: autotrack_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "autotrack_user", "-pautotrack_pass"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: autotrack_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_USER: autotrack_user
+      DB_PASSWORD: autotrack_pass
+      DB_NAME: autotrack
+    ports:
+      - "8000:8000"
+
+volumes:
+  mysql_data:
