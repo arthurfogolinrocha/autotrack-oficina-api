@@ -1,0 +1,27 @@
+name: Docker Compose & Stress Test (AutoTrack API)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  stress-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Start API + MySQL with docker compose up
+        run: docker compose up -d --build
+
+      - name: Run full ACID + Concurrency (50 simultaneous finalizations) + 300-req Load Test
+        run: python3 tests/stress_test.py
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --tail=100
+
+      - name: Tear down containers
+        if: always()
+        run: docker compose down -v
