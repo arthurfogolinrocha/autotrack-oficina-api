@@ -704,51 +704,69 @@ def atualizar_status_ordem(ordem_id: int, payload: OrdemStatusUpdate):
             detail="Use POST /ordens/{ordem_id}/cancelar para cancelar a ordem.",
         )
 
-    with get_db() as conn:
-        with conn.cursor() as cur:
-            _assert_ordem_editavel(cur, ordem_id)
-            cur.execute(
-                "UPDATE ordens_servico SET status = %s WHERE id = %s",
-                (payload.status.value, ordem_id),
-            )
-            return _fetch_ordem_completa(cur, ordem_id)
+    def _tx():
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                _assert_ordem_editavel(cur, ordem_id)
+                cur.execute(
+                    "UPDATE ordens_servico SET status = %s WHERE id = %s",
+                    (payload.status.value, ordem_id),
+                )
+                return _fetch_ordem_completa(cur, ordem_id)
+
+    try:
+        return execute_with_retry(_tx)
+    except pymysql.MySQLError as exc:
+        handle_mysql_error(exc, "Atualizar status da ordem")
 
 
 @app.post("/ordens/{ordem_id}/servicos", status_code=status.HTTP_201_CREATED, tags=["Ordens de Serviço"])
 def adicionar_servico_ordem(ordem_id: int, payload: OrdemServicoAdd):
     """Associa um serviço à ordem registrando o valor utilizado naquela ordem (snapshot)."""
-    with get_db() as conn:
-        with conn.cursor() as cur:
-            _assert_ordem_editavel(cur, ordem_id)
-            cur.execute("SELECT id, nome, valor_padrao FROM servicos WHERE id = %s", (payload.servico_id,))
-            srv = cur.fetchone()
-            if not srv:
-                raise HTTPException(status_code=404, detail=f"Serviço {payload.servico_id} não encontrado.")
+    def _tx():
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                _assert_ordem_editavel(cur, ordem_id)
+                cur.execute("SELECT id, nome, valor_padrao FROM servicos WHERE id = %s", (payload.servico_id,))
+                srv = cur.fetchone()
+                if not srv:
+                    raise HTTPException(status_code=404, detail=f"Serviço {payload.servico_id} não encontrado.")
 
-            valor_final = payload.valor_cobrado if payload.valor_cobrado is not None else srv["valor_padrao"]
-            cur.execute(
-                """
-                INSERT INTO ordem_servicos (ordem_id, servico_id, valor_cobrado, observacao)
-                VALUES (%s, %s, %s, %s)
-                """,
-                (ordem_id, payload.servico_id, valor_final, payload.observacao),
-            )
-            return _fetch_ordem_completa(cur, ordem_id)
+                valor_final = payload.valor_cobrado if payload.valor_cobrado is not None else srv["valor_padrao"]
+                cur.execute(
+                    """
+                    INSERT INTO ordem_servicos (ordem_id, servico_id, valor_cobrado, observacao)
+                    VALUES (%s, %s, %s, %s)
+                    """,
+                    (ordem_id, payload.servico_id, valor_final, payload.observacao),
+                )
+                return _fetch_ordem_completa(cur, ordem_id)
+
+    try:
+        return execute_with_retry(_tx)
+    except pymysql.MySQLError as exc:
+        handle_mysql_error(exc, "Adicionar serviço na ordem")
 
 
 @app.delete("/ordens/{ordem_id}/servicos/{item_id}", tags=["Ordens de Serviço"])
 def remover_servico_ordem(ordem_id: int, item_id: int):
     """Remove um serviço da ordem enquanto ela permitir alterações."""
-    with get_db() as conn:
-        with conn.cursor() as cur:
-            _assert_ordem_editavel(cur, ordem_id)
-            cur.execute(
-                "DELETE FROM ordem_servicos WHERE id = %s AND ordem_id = %s",
-                (item_id, ordem_id),
-            )
-            if cur.rowcount == 0:
-                raise HTTPException(status_code=404, detail="Item de serviço não encontrado nesta ordem.")
-            return _fetch_ordem_completa(cur, ordem_id)
+    def _tx():
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                _assert_ordem_editavel(cur, ordem_id)
+                cur.execute(
+                    "DELETE FROM ordem_servicos WHERE id = %s AND ordem_id = %s",
+                    (item_id, ordem_id),
+                )
+                if cur.rowcount == 0:
+                    raise HTTPException(status_code=404, detail="Item de serviço não encontrado nesta ordem.")
+                return _fetch_ordem_completa(cur, ordem_id)
+
+    try:
+        return execute_with_retry(_tx)
+    except pymysql.MySQLError as exc:
+        handle_mysql_error(exc, "Remover serviço da ordem")
 
 
 @app.post("/ordens/{ordem_id}/pecas", status_code=status.HTTP_201_CREATED, tags=["Ordens de Serviço"])
@@ -757,7 +775,7 @@ def adicionar_peca_ordem(ordem_id: int, payload: OrdemPecaAdd):
     Associa uma peça à ordem registrando quantidade e valor unitário (snapshot).
     Regra de negócio: uma mesma peça NÃO pode aparecer duplicada na mesma ordem.
     """
-    try:
+    def _tx():
         with get_db() as conn:
             with conn.cursor() as cur:
                 _assert_ordem_editavel(cur, ordem_id)
@@ -782,6 +800,9 @@ def adicionar_peca_ordem(ordem_id: int, payload: OrdemPecaAdd):
                     (ordem_id, payload.peca_id, payload.quantidade, valor_final),
                 )
                 return _fetch_ordem_completa(cur, ordem_id)
+
+    try:
+        return execute_with_retry(_tx)
     except pymysql.MySQLError as exc:
         if exc.args and exc.args[0] == 1062:
             raise HTTPException(
@@ -800,36 +821,49 @@ def atualizar_peca_ordem(ordem_id: int, peca_id: int, payload: OrdemPecaUpdate):
     if not dados:
         raise HTTPException(status_code=400, detail="Nenhum campo enviado para atualização.")
     set_clause = ", ".join(f"{col} = %s" for col in dados.keys())
-    with get_db() as conn:
-        with conn.cursor() as cur:
-            _assert_ordem_editavel(cur, ordem_id)
-            cur.execute(
-                f"UPDATE ordem_pecas SET {set_clause} WHERE ordem_id = %s AND peca_id = %s",
-                (*dados.values(), ordem_id, peca_id),
-            )
-            if cur.rowcount == 0:
+
+    def _tx():
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                _assert_ordem_editavel(cur, ordem_id)
                 cur.execute(
-                    "SELECT id FROM ordem_pecas WHERE ordem_id = %s AND peca_id = %s",
-                    (ordem_id, peca_id),
+                    f"UPDATE ordem_pecas SET {set_clause} WHERE ordem_id = %s AND peca_id = %s",
+                    (*dados.values(), ordem_id, peca_id),
                 )
-                if not cur.fetchone():
-                    raise HTTPException(status_code=404, detail="Peça não encontrada nesta ordem.")
-            return _fetch_ordem_completa(cur, ordem_id)
+                if cur.rowcount == 0:
+                    cur.execute(
+                        "SELECT id FROM ordem_pecas WHERE ordem_id = %s AND peca_id = %s",
+                        (ordem_id, peca_id),
+                    )
+                    if not cur.fetchone():
+                        raise HTTPException(status_code=404, detail="Peça não encontrada nesta ordem.")
+                return _fetch_ordem_completa(cur, ordem_id)
+
+    try:
+        return execute_with_retry(_tx)
+    except pymysql.MySQLError as exc:
+        handle_mysql_error(exc, "Atualizar peça na ordem")
 
 
 @app.delete("/ordens/{ordem_id}/pecas/{peca_id}", tags=["Ordens de Serviço"])
 def remover_peca_ordem(ordem_id: int, peca_id: int):
     """Remove uma peça da ordem enquanto ela permitir alterações."""
-    with get_db() as conn:
-        with conn.cursor() as cur:
-            _assert_ordem_editavel(cur, ordem_id)
-            cur.execute(
-                "DELETE FROM ordem_pecas WHERE ordem_id = %s AND peca_id = %s",
-                (ordem_id, peca_id),
-            )
-            if cur.rowcount == 0:
-                raise HTTPException(status_code=404, detail="Peça não encontrada nesta ordem.")
-            return _fetch_ordem_completa(cur, ordem_id)
+    def _tx():
+        with get_db() as conn:
+            with conn.cursor() as cur:
+                _assert_ordem_editavel(cur, ordem_id)
+                cur.execute(
+                    "DELETE FROM ordem_pecas WHERE ordem_id = %s AND peca_id = %s",
+                    (ordem_id, peca_id),
+                )
+                if cur.rowcount == 0:
+                    raise HTTPException(status_code=404, detail="Peça não encontrada nesta ordem.")
+                return _fetch_ordem_completa(cur, ordem_id)
+
+    try:
+        return execute_with_retry(_tx)
+    except pymysql.MySQLError as exc:
+        handle_mysql_error(exc, "Remover peça da ordem")
 
 
 @app.post("/ordens/{ordem_id}/finalizar", tags=["Ordens de Serviço"])
